@@ -10,7 +10,7 @@ public:
     vector<int> availableNums;
     bool isP1;
 };
-//Return: 0 means draw, -1 means player 1 wins, 1 means player 2 wins, and 2 means no result
+// Return: 0 means draw, -1 means player 1 wins, 1 means player 2 wins, and 2 means no result
 int checkStatus(GameState gameState)
 {
     for (int i = 0; i < gameState.p1Nums.size(); i++)
@@ -40,25 +40,31 @@ int checkStatus(GameState gameState)
             }
         }
     }
-    if(gameState.availableNums.empty()){
+    if (gameState.availableNums.empty())
+    {
         return 0;
     }
 
     return 2;
 }
 //
-GameState doMove(GameState gameState, int move){
-    if(gameState.isP1){
+GameState doMove(GameState gameState, int move)
+{
+    if (gameState.isP1)
+    {
         gameState.p1Nums.push_back(move);
     }
-    else{
+    else
+    {
         gameState.p2Nums.push_back(move);
     }
 
     gameState.isP1 = !gameState.isP1;
 
-    for(int i = 0; i < gameState.availableNums.size(); i++){
-        if(gameState.availableNums[i] == move){
+    for (int i = 0; i < gameState.availableNums.size(); i++)
+    {
+        if (gameState.availableNums[i] == move)
+        {
             gameState.availableNums.erase(gameState.availableNums.begin() + i);
             break;
         }
@@ -70,13 +76,15 @@ GameState doMove(GameState gameState, int move){
 void playerTurn(GameState &gameState)
 {
     int playerNum, temp;
-    if (gameState.isP1){
+    if (gameState.isP1)
+    {
         playerNum = 1;
     }
-    else{
+    else
+    {
         playerNum = 2;
     }
-    //printf("%i\n", playerNum);
+    // printf("%i\n", playerNum);
     while (true)
     {
         printf("Player %i Choose a Number From: ", playerNum);
@@ -109,21 +117,76 @@ void playerTurn(GameState &gameState)
         }
     }
 
-    //checkStatus(gameState);
+    // checkStatus(gameState);
     return;
 }
 // Player 1 is min, player 2 is max
-int minmax(GameState gameState, int depth, bool maxPlayer)
+int minimax(GameState gameState, int depth, bool maxPlayer)
 {
     int toReturn = checkStatus(gameState);
-
-    if(gameState.availableNums.empty()){
-        return 0;
+    // GameState is ongoing
+    if (toReturn != 2)
+    {
+        return toReturn;
     }
 
-    
+    if (maxPlayer)
+    {
+        int optimalValue = -100;
+        for (int choice : gameState.availableNums)
+        {
+            GameState nextState = doMove(gameState, choice);
+            int val = minimax(nextState, depth + 1, false);
+            optimalValue = max(optimalValue, val);
+        }
 
-    return 0;
+        return optimalValue;
+    }
+    else
+    {
+        int optimalValue = 100;
+        for (int choice : gameState.availableNums)
+        {
+            GameState nextState = doMove(gameState, choice);
+            int val = minimax(nextState, depth + 1, true);
+            optimalValue = min(optimalValue, val);
+        }
+        return optimalValue;
+    }
+
+    // return 0;
+}
+int minimaxBestMove(GameState gameState)
+{
+    int optimalChoice = -1;
+
+    if (!gameState.isP1)
+    {
+        int optimalValue = -100;
+        for(int choice : gameState.availableNums){
+            GameState nextState = doMove(gameState, choice);
+            int choiceValue = minimax(nextState, 0, false);
+
+            if(choiceValue > optimalValue){
+                optimalValue = choiceValue;
+                optimalChoice = choice;
+            }
+        }
+    }
+    else
+    {
+        int optimalValue = 100;
+        for(int choice : gameState.availableNums){
+            GameState nextState = doMove(gameState, choice);
+            int choiceValue = minimax(nextState, 0, true);
+
+            if(choiceValue < optimalValue){
+                optimalValue = choiceValue;
+                optimalChoice = choice;
+            }
+        }
+    }
+    return optimalChoice;
 }
 //
 int main(int argc, char *argv[])
@@ -151,7 +214,7 @@ int main(int argc, char *argv[])
     }
 
     printf("-------------\n| 2 | 7 | 6 |\n-------------\n| 9 | 5 | 1 |\n-------------\n| 4 | 3 | 8 |\n-------------\n");
-
+    // PVP
     if (gameType == 0)
     {
         while (!gameState.availableNums.empty())
@@ -165,11 +228,13 @@ int main(int argc, char *argv[])
                     printf("The match is a draw... \n");
                     return 0;
                 }
-                else if(tempResult == -1){
+                else if (tempResult == -1)
+                {
                     printf("Player 1 is the winner!\n");
                     return 0;
                 }
-                else if(tempResult == 1){
+                else if (tempResult == 1)
+                {
                     printf("Player 2 is the winner!\n");
                     return 0;
                 }
@@ -177,18 +242,72 @@ int main(int argc, char *argv[])
         }
         return 0;
     }
+    // PVAI
     else if (gameType == 1)
     {
         while (!gameState.availableNums.empty())
         {
-            return 0;
+            if (gameState.isP1)
+            {
+                playerTurn(gameState);
+            }
+            else
+            {
+                int move = minimaxBestMove(gameState);
+                printf("AI picked %i\n", move);
+                gameState = doMove(gameState, move);
+            }
+            int tempResult = checkStatus(gameState);
+            if (tempResult == 0)
+            {
+                printf("The match is a draw... \n");
+                return 0;
+            }
+            else if (tempResult == -1)
+            {
+                printf("Player 1 is the winner!\n");
+                return 0;
+            }
+            else if (tempResult == 1)
+            {
+                printf("Player 2 is the winner!\n");
+                return 0;
+            }
         }
+        return 0;
     }
+    // AIVAI
     else if (gameType == 2)
     {
         while (!gameState.availableNums.empty())
         {
-            return 0;
+            if (gameState.isP1)
+            {
+                printf("Player 1 chooses: ");
+            }
+            else
+            {
+                printf("Player 2 chooses: ");
+            }
+            int move = minimaxBestMove(gameState);
+            printf("%i\n", move);
+            gameState = doMove(gameState, move);
+            int tempResult = checkStatus(gameState);
+            if (tempResult == 0)
+            {
+                printf("The match is a draw... \n");
+                return 0;
+            }
+            else if (tempResult == -1)
+            {
+                printf("Player 1 is the winner!\n");
+                return 0;
+            }
+            else if (tempResult == 1)
+            {
+                printf("Player 2 is the winner!\n");
+                return 0;
+            }
         }
     }
 
